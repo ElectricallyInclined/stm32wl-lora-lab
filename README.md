@@ -14,9 +14,9 @@ Explore a point-to-point LoRa link with two **NUCLEO-WL55JC1** boards and one US
 
 <br clear="right">
 
-![LoRaLab running a live two-board test with received signal strength, transmit power and radio controls](docs/images/range-monitor.png)
+![LoRaLab plots signal strength in both directions as each board steps from 0 to 5 dBm](docs/images/range-monitor.png)
 
-*Live bench test at 915 MHz. Teal follows Board 1 to Board 2. Orange follows the return path. Both transmitters are set to 0 dBm.*
+*During this 915 MHz test, Board 1 (teal) and then Board 2 (orange) increased transmit power from 0 to 5 dBm. The lower plot shows those steps. The upper plot shows what the opposite board received. Four red marks indicate missed replies.*
 
 [Board photo via the Zephyr Project](https://github.com/zephyrproject-rtos/zephyr/blob/8dc3f856229ce083c956aa301c31a23e65bd8cd8/boards/st/nucleo_wl55jc/doc/img/nucleo_wl55jc.jpg)
 
