@@ -1,11 +1,28 @@
 # LoRaLab for STM32WL
 
-Explore a point-to-point LoRa link with two **NUCLEO-WL55JC1** boards and one USB connection. Leave one board on battery power, tune both radios from the Windows monitor, and watch how each transmitter affects reception at the other end.
+<a href="https://www.st.com/en/evaluation-tools/nucleo-wl55jc.html">
+  <img align="right" width="210" src="https://raw.githubusercontent.com/zephyrproject-rtos/zephyr/8dc3f856229ce083c956aa301c31a23e65bd8cd8/boards/st/nucleo_wl55jc/doc/img/nucleo_wl55jc.jpg" alt="ST NUCLEO-WL55JC LoRa development board">
+</a>
+
+Explore a point-to-point LoRa link with two **NUCLEO-WL55JC1** boards and one USB connection. Flash the same firmware onto both boards, leave one on battery power, and control the pair from the Windows range monitor.
+
+**How live tuning works.** When you click **Apply to both boards**, the monitor sends the new settings over USB to the connected board. That board forwards them over the existing LoRa link in a dedicated 40-byte configuration packet. A packet type field tells the receiver which messages control the radio and which carry range measurements or button events. You can retune the remote board without plugging it in or reflashing it.
 
 - Plot RSSI and SNR in both directions, with transmit power, timeouts and round-trip timing.
 - Change spreading factor, bandwidth, coding rate, frequency, preamble and packet length. Set power and receiver gain separately on each board.
-- Try a shared profile over the air. The pair checks the new link and attempts recovery if the change fails.
 - Save profiles locally, log CSV data and reopen previous runs.
+
+<br clear="right">
+
+![LoRaLab running a live two-board test with received signal strength, transmit power and radio controls](docs/images/range-monitor.png)
+
+*Live bench test at 915 MHz. Teal follows Board 1 to Board 2. Orange follows the return path. Both transmitters are set to 0 dBm.*
+
+[Board photo via the Zephyr Project](https://github.com/zephyrproject-rtos/zephyr/blob/8dc3f856229ce083c956aa301c31a23e65bd8cd8/boards/st/nucleo_wl55jc/doc/img/nucleo_wl55jc.jpg)
+
+### How the boards stay in sync
+
+The remote board acknowledges the proposal on the old settings. Both radios then switch, exchange test packets in both directions and save the confirmed profile to flash. If the trial fails, they attempt to return to the previous settings. If the final acknowledgment goes missing, the USB board checks both profiles to find its peer.
 
 ## First run
 
@@ -42,7 +59,7 @@ You need two JC1 boards with suitable antennas, STM32CubeIDE 1.18.1, STM32CubePr
 
 ## Scope and licensing
 
-This is an experimental Windows desktop toolkit. The radio protocol authenticates frames with a shared key, sends data in the clear and lacks persistent replay protection. Keep it for testing. GPS field analysis and RTK transport are outside this version.
+This is an experimental Windows desktop toolkit. The radio protocol authenticates frames with a shared key, sends data in the clear and lacks persistent replay protection. Keep it for testing.
 
 The firmware includes STM32CubeWL components and a modified radio driver. See the [package terms](firmware/LoRaButton/Package_license.md), [firmware license](firmware/LoRaButton/LICENSE.txt) and component notices. No separate open-source license has been selected for the original toolkit code.
 
