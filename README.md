@@ -43,3 +43,7 @@ A reset restores the Balanced profile. If the pair loses contact, reset both boa
 This is an experimental Windows desktop toolkit. The radio protocol authenticates frames with a shared key, sends data in the clear and lacks persistent replay protection. Keep it for testing. GPS field analysis and RTK transport are outside this version.
 
 The firmware includes STM32CubeWL components and a modified radio driver. See the [package terms](firmware/LoRaButton/Package_license.md), [firmware license](firmware/LoRaButton/LICENSE.txt) and component notices. No separate open-source license has been selected for the original toolkit code.
+
+## Roadmap
+
+See [Future work](FUTURE_WORK.md) for adaptive telemetry scheduling, radio profile selection, loss recovery and the proposed experiments.
