@@ -53,3 +53,7 @@ The two boards commit independently. Losing power during the final exchange can 
 ## Project
 
 Follow the repository quick start to generate the private pairing header before building in STM32CubeIDE 1.18.1. Both boards run LoRaButton/Debug/LoRaButton.elf. The application is in SubGHz_Phy/App/subghz_phy_app.c. The local ST driver has a low data rate optimization override. Keep pair_key.h private and identical when rebuilding both boards. SipHash tags check packet origin and integrity. The link is unencrypted and intended for bench tests, without durable replay protection.
+
+## Licensing
+
+The [license scope and third-party notices](../../THIRD_PARTY_NOTICES.md) identify the independent MIT-licensed application files and the separate terms for the bundled firmware components.

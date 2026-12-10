@@ -61,7 +61,9 @@ You need two JC1 boards with suitable antennas, STM32CubeIDE 1.18.1, STM32CubePr
 
 This is an experimental Windows desktop toolkit. The radio protocol authenticates frames with a shared key, sends data in the clear and lacks persistent replay protection. Keep it for testing.
 
-The firmware includes STM32CubeWL components and a modified radio driver. See the [package terms](firmware/LoRaButton/Package_license.md), [firmware license](firmware/LoRaButton/LICENSE.txt) and component notices. No separate open-source license has been selected for the original toolkit code.
+The [MIT License](LICENSE) covers the original LoRaLab monitor, tools, independent application code and documentation. You can use, modify and distribute these contributions, including commercially, with the license notice.
+
+The bundled firmware also contains ST, Arm and Semtech components under separate terms. Some ST code is restricted to use with ST hardware. See [license scope and third-party notices](THIRD_PARTY_NOTICES.md) before redistributing or porting the firmware.
 
 ## Roadmap
 
