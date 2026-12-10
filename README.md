@@ -36,7 +36,9 @@ You need two JC1 boards with suitable antennas, STM32CubeIDE 1.18.1, STM32CubePr
 | SW2 | Start or stop local probes |
 | SW3 | Cycle local transmit power |
 
-A reset restores the Balanced profile. If the pair loses contact, reset both boards or follow the [monitor and recovery guide](firmware/LoRaButton/README.md). Logs and profiles stay local. Older logs without a board number use the original COM4 convention for Board 2.
+**Power loss and restart.** Each board saves its confirmed radio settings, local SW3 power changes and whether it was sending probes. An active test resumes automatically at the saved power. Keep antennas attached when powering up. Stop the test before unplugging if you want it to remain idle. Counters restart. Reopen the monitor if USB disconnected.
+
+**Restore defaults.** Hold SW1 and SW2 together while resetting or powering up, then release both after startup. Repeat on each board to store Balanced at 0 dBm with probes stopped. For interrupted profile changes and flash details, follow the [monitor and recovery guide](firmware/LoRaButton/README.md). Logs and profiles stay local. Older logs without a board number use the original COM4 convention for Board 2.
 
 ## Scope and licensing
 

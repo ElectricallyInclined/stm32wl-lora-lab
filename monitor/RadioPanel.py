@@ -94,7 +94,7 @@ class Panel:
         self.action=tk.Button(body,text='Apply to both boards',bg=ACC,fg='#092432',activebackground='#99eeef',relief='flat',font=('Segoe UI',11,'bold'),pady=6,command=self.apply)
         self.action.pack(fill='x',pady=5)
         f=row();btn(f,'Use current values',self.restore);btn(f,'Recovery…',self.recover)
-        label('Settings reset to Balanced on power-up. Keep the console open. Use permitted frequencies and power.',DIM,9)
+        label('Saved settings and active probes resume at power-up. Hold SW1 + SW2 at reset for Balanced.',DIM,9)
         self.fill(BASE)
         self.dirty=False
         self.poll()
@@ -157,7 +157,7 @@ class Panel:
         except Exception as e:return messagebox.showerror('Settings',str(e))
         self.send('SET,'+','.join(map(str,v)))
     def recover(self):
-        if not messagebox.askyesno('Recover a mismatched pair','Tune ONLY the USB board to the values in the form? Use this if the remote board restarted or the two boards lost synchronization. For a restarted remote, select Balanced first. Then use Read pair to check the link.'):return
+        if not messagebox.askyesno('Recover a mismatched pair','Tune ONLY the USB board to the values in the form? Select the remote board’s saved profile first. Recovery is temporary. Use Read pair, then apply to both boards to save.'):return
         try:v=self.values()
         except Exception as e:return messagebox.showerror('Settings',str(e))
         self.send('LOCAL,'+','.join(map(str,v)))

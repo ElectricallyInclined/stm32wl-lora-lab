@@ -8,7 +8,23 @@
 4. Select a profile or edit the fields. Choose Apply to both boards. Wait for Applied and verified on both boards before moving farther away. The radio pauses ordinary traffic during configuration. Allow extra time at slow settings.
 5. Save as stores the form in Profiles.json on this PC. Selecting a profile fills the form. Apply sends it. Use current values discards edits. Read pair refreshes the form from the link.
 
-Both boards boot into Balanced at 915 MHz, SF7, 125 kHz, 4/5, 8 preamble symbols, 28-byte probes, a requested interval of 1 second, normal gain and 0 dBm. Changes live in RAM. If moving the remote to battery power resets it, do that before applying your field profile.
+## Power loss and restart
+
+Fresh or unpaired storage defaults to Balanced at 915 MHz, SF7, 125 kHz, 4/5, eight preamble symbols, 28-byte probes, a one-second interval, normal gain and 0 dBm. After setup, each board restores the last locally confirmed profile, its own SW3 power changes and whether its probe generator was running. A stopped board still replies unless muted. Read pair refreshes the other board's reported power.
+
+**A board may transmit on startup at the saved power.** Attach antennas first. Stop the test before shutdown to keep the sender idle. Wait for confirmation before unplugging. A flash warning means the active settings may differ from what will load next time. Retry the change and check both boards.
+
+Counters, pending messages and LED patterns restart. Existing computer logs stay on disk. If USB disconnected, reopen the monitor to start a new log. The monitor's named profiles are independent of the board's automatic save.
+
+**Restore Balanced and stop probes** by holding SW1 and SW2 together through reset or power-up. Release both after startup. Repeat on the other board if necessary. This stores defaults and retains the pairing key.
+
+### Storage behavior
+
+The linker reserves the final two 2 KiB pages of the JC1's 256 KiB flash at 0x0803F000 and 0x0803F800. A changed snapshot goes to the alternate page and is verified after programming. Its last doubleword authenticates the version, sequence, board, probe state and radio fields with the pair key. Boot selects the newest valid record. Interrupted writes can leave the previous snapshot active. Rekeying invalidates old records. A mass erase clears both.
+
+Only actual configuration or probe-state changes need writes. Ordinary packets, readings and counters do not write flash. Avoid rapid automated switching with this manual experiment firmware. Each changed snapshot costs one page erase. A future adaptive controller should keep transient choices in RAM.
+
+Run the host storage checks with a C11 compiler from the repository root, for example `gcc -std=c11 tests/settings.c -o settings-test` and run the resulting executable. These tests simulate interrupted writes, invalid records, redundant saves and page selection. For a hardware check, apply a distinct profile, start probes on one board, reset each independently and verify the profile, sender role and fresh replies. Stop probes, reset again and confirm they stay stopped.
 
 ## Controls
 
@@ -32,7 +48,7 @@ The yellow warning at -10 dBm gives a 10 dB margin below the receiver operating 
 
 A proposed change is acknowledged using the old settings. The pair then exchanges test messages using the new settings before committing. A failed trial rolls back. The remote timer can take several seconds or longer at slow settings. If the last acknowledgment is lost, the base checks both profiles. Wait for confirmation and use Read pair.
 
-If one board lost power or the link stays mismatched, select the profile the remote is using. Select Balanced if the remote restarted. Choose Recovery and confirm to retune only the USB board. Select Read pair. Once the link works, apply the desired profile to both boards. Resetting both boards also restores Balanced. No command can reach a remote board that is unpowered or outside radio range.
+The two boards commit independently. Losing power during the final exchange can leave different saved profiles. Select the profile the remote is using, choose Recovery to retune only the USB board, then use Read pair. Recovery tuning is temporary. Apply to both boards to persist a common profile. If the remote profile is unknown, use the two-button Balanced reset on both boards. The remote must be powered and in range to receive commands.
 
 ## Project
 

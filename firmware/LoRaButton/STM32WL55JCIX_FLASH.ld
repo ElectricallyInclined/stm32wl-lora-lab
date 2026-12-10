@@ -49,8 +49,11 @@ MEMORY
 {
   RAM1   (xrw)   : ORIGIN = 0x20000000, LENGTH = 32K
   RAM2   (xrw)   : ORIGIN = 0x20008000, LENGTH = 32K
-  FLASH   (rx)   : ORIGIN = 0x08000000, LENGTH = 256K
+  FLASH   (rx)   : ORIGIN = 0x08000000, LENGTH = 252K
+  SETTINGS (r) : ORIGIN = 0x0803F000, LENGTH = 4K
 }
+
+__settings_start__ = ORIGIN(SETTINGS);
 
 /* Sections */
 SECTIONS

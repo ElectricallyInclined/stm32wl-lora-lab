@@ -13,8 +13,10 @@ typedef struct {
   uint8_t sf,bw,cr,size,power[2],gain,mute,ldro,reserved;
 } Config;
 _Static_assert(sizeof(Config)==16,"wire layout");
-// Changes are intentionally volatile. Reset restores the same rendezvous on both boards.
-static Config cfg={15000,1000,8,7,0,1,28,{0,0},0,0,0,0}, old, proposed;
+static const Config balanced={15000,1000,8,7,0,1,28,{0,0},0,0,0,0};
+static Config cfg,old,proposed;
+static unsigned releaseResetButtons;
+static int saveFailed,peerSaveFailed;
 static const uint8_t levels[]={0,5,10,14,17,20,22};
 static unsigned self,normalGain;
 int pairLdro=-1;
@@ -64,6 +66,8 @@ static unsigned deadline(Config c,unsigned n){return 2*air(c,n)+300;}
 static unsigned period(void){unsigned d=deadline(cfg,cfg.size)+50;return cfg.interval>d?cfg.interval:d;}
 static void status(const char *why){
   APP_PRINTF("EVENT,%s\r\n",why);
+  if(saveFailed)APP_PRINTF("EVENT,WARNING local flash save failed. Retry before powering off\r\n");
+  if(peerSaveFailed)APP_PRINTF("EVENT,WARNING peer flash save failed. Reapply and read pair\r\n");
   APP_PRINTF("CFG,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u\r\n",
     self+1,cfg.khz,cfg.interval,cfg.preamble,cfg.sf,cfg.bw,cfg.cr,cfg.size,cfg.power[0],cfg.power[1],
     cfg.gain,cfg.mute,cfg.ldro,air(cfg,cfg.size),deadline(cfg,cfg.size),period(),testing,state);
@@ -103,6 +107,8 @@ static uint64_t tag(const uint8_t *p,unsigned n){
   return a^b^c^d;
   #undef ROUND
 }
+#include "settings_store.h"
+
 static void done(void){busy=0;listen=1;}
 static void again(void){listen=1;}
 static void receive(uint8_t *p,uint16_t n,int16_t rssi,int8_t snr){
@@ -120,6 +126,8 @@ static void sendPacket(unsigned k,uint32_t id){
     uint32_t nonce=k==ACCEPT?committedChallenge:challenge;
     memcpy(out+8,&nonce,4);
     memcpy(out+12,(k==OFFER||k==READY)?&proposed:&cfg,16);
+    // Only replies use the reserved byte to signal a storage failure.
+    if(k==INFO||k==ACCEPT)out[27]=(uint8_t)saveFailed;
   }else if(k==REPORT){
     int16_t r=appRssi;memcpy(out+8,&r,2);out[10]=(uint8_t)appSnr;
   }
@@ -133,6 +141,10 @@ static void phase(unsigned s,uint32_t now){state=s;phaseAt=now;tries=0;}
 // READY finishes transmitting. CHECK and PROOF test both directions before
 // COMMIT. Until COMMIT arrives, the responder has an independent rollback timer.
 static void control(unsigned k,uint32_t id,uint32_t nonce,Config remote,uint32_t now){
+  if((k==INFO||k==ACCEPT) && id==transaction && remote.reserved<=1){
+    peerSaveFailed=remote.reserved;
+    remote.reserved=0;
+  }
   if(!valid(remote))return;
   if(k==QUERY && state==IDLE){answer(INFO,id,now);return;}
   if(k==INFO && id==transaction && (state==ASK||state==SEARCH)){
@@ -140,7 +152,7 @@ static void control(unsigned k,uint32_t id,uint32_t nonce,Config remote,uint32_t
     // Compare the peer's actual configuration before declaring a rollback.
     if(state==SEARCH){
       if(!memcmp(&remote,&proposed,sizeof remote)){
-        tune(proposed);finish("New settings confirmed after lost acknowledgment");
+        tune(proposed);confirmSettings();finish("New settings confirmed after lost acknowledgment");
       }else if(!memcmp(&remote,&old,sizeof remote)){
         finish("Previous link restored");
       }else{
@@ -171,9 +183,9 @@ static void control(unsigned k,uint32_t id,uint32_t nonce,Config remote,uint32_t
   }
   if(state==VERIFY && k==PROOF){phase(FINALIZE,now);return;}
   if(state==TRIAL && k==COMMIT){
-    committed=id;committedChallenge=nonce;finish("Applied from peer");answer(ACCEPT,id,now);return;
+    committed=id;committedChallenge=nonce;confirmSettings();finish("Applied from peer");answer(ACCEPT,id,now);return;
   }
-  if(state==FINALIZE && k==ACCEPT)finish("Applied and verified on both boards");
+  if(state==FINALIZE && k==ACCEPT){confirmSettings();finish("Applied and verified on both boards");}
 }
 static void manage(uint32_t now){
   if(replyKind){
@@ -213,7 +225,7 @@ static void serialRx(uint8_t *data,uint16_t n,uint8_t err){
   while(n--){uint8_t next=wr+1;if(next!=rd){fifo[wr]=*data;wr=next;}data++;}
 }
 static void runTest(unsigned on){
-  testing=on;waiting=0;
+  testing=on;waiting=0;saveSettings();
   if(on)sent=replies=lost=0;
   status(on?"Range started":"Range stopped");
 }
@@ -296,15 +308,27 @@ void SubghzApp_Init(void){
   if (HAL_GetUIDw0()==B1_0 && HAL_GetUIDw1()==B1_1 && HAL_GetUIDw2()==B1_2) self=0;
   else if (HAL_GetUIDw0()==B2_0 && HAL_GetUIDw1()==B2_1 && HAL_GetUIDw2()==B2_2) self=1;
   else Error_Handler();
+  cfg=balanced;
+  loadSettings();
+  if(!HAL_GPIO_ReadPin(BUT1_GPIO_Port,BUT1_Pin) && !HAL_GPIO_ReadPin(BUT2_GPIO_Port,BUT2_Pin)){
+    releaseResetButtons=1;
+    cfg=balanced;
+    testing=0;
+    confirmSettings();
+  }
   display();
   events.TxDone=done;events.TxTimeout=done;events.RxDone=receive;
   events.RxTimeout=again;events.RxError=again;
   Radio.Init(&events);serialNo=Radio.Random();normalGain=Radio.Read(0x08ac);
-  tune(cfg);vcom_ReceiveInit(serialRx);status("Ready. Balanced boot profile");
+  tune(cfg);vcom_ReceiveInit(serialRx);status(releaseResetButtons?"Balanced reset":activePage>=0?"Restored saved settings":"Balanced defaults");
 }
 void SubghzApp_Process(void){
   static unsigned nextPower;
   uint32_t now=TIMER_IF_GetTimerValue();
+  if(releaseResetButtons){
+    if(!HAL_GPIO_ReadPin(BUT1_GPIO_Port,BUT1_Pin)||!HAL_GPIO_ReadPin(BUT2_GPIO_Port,BUT2_Pin))return;
+    releaseResetButtons=0;
+  }
   if(edge(0,virtualSW1||!HAL_GPIO_ReadPin(BUT1_GPIO_Port,BUT1_Pin),now)&&queued<16)queued++;
   if(edge(1,virtualSW2||!HAL_GPIO_ReadPin(BUT2_GPIO_Port,BUT2_Pin),now))runTest(!testing);
   if(edge(2,virtualSW3||!HAL_GPIO_ReadPin(BUT3_GPIO_Port,BUT3_Pin),now)&&state==IDLE)nextPower++;
@@ -328,6 +352,7 @@ void SubghzApp_Process(void){
   if(nextPower){
     unsigned i=0;while(i<sizeof levels&&levels[i]!=cfg.power[self])i++;
     cfg.power[self]=levels[(i+nextPower)%sizeof levels];nextPower=0;
+    confirmedRadio.power[self]=cfg.power[self];saveSettings();
     configureRadio(cfg);status("Local power changed");
   }
   if(cfg.mute&(1u<<self)){queued=attempts=0;return;}
