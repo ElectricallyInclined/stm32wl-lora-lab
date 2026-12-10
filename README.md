@@ -1,0 +1,45 @@
+# LoRaLab for STM32WL
+
+Explore a point-to-point LoRa link with two **NUCLEO-WL55JC1** boards and one USB connection. Leave one board on battery power, tune both radios from the Windows monitor, and watch how each transmitter affects reception at the other end.
+
+- Plot RSSI and SNR in both directions, with transmit power, timeouts and round-trip timing.
+- Change spreading factor, bandwidth, coding rate, frequency, preamble and packet length. Set power and receiver gain separately on each board.
+- Try a shared profile over the air. The pair checks the new link and attempts recovery if the change fails.
+- Save profiles locally, log CSV data and reopen previous runs.
+
+## First run
+
+You need two JC1 boards with suitable antennas, STM32CubeIDE 1.18.1, STM32CubeProgrammer, Windows PowerShell **7** (pwsh), and Python 3 with Tkinter (python.exe and pythonw.exe). The monitor uses the Python standard library. Attach antennas before powering the radios. The defaults target 915 MHz operation. Check local frequency, power and airtime rules before transmitting.
+
+### Pair and build
+
+1. Connect each board in turn through ST-LINK. In STM32CubeProgrammer read 12 bytes at **0x1FFF7590** in **32-bit word** view. Record the three hexadecimal words in ascending address order. These are MCU identifiers, separate from the ST-LINK serial number.
+2. From the repository root run the following command, replacing all six example words with the readings. Label the boards 1 and 2 in that order.
+
+   ~~~powershell
+   python configure_pair.py --board1 11111111 22222222 33333333 --board2 44444444 55555555 66666666
+   ~~~
+
+3. Keep the generated pair_key.h private. It contains the IDs and a new random shared key. The generator refuses to overwrite it. Back it up if you want to reproduce the same pair.
+4. Import firmware/LoRaButton as an existing project into a fresh CubeIDE workspace. Build Debug and flash the same Debug/LoRaButton.elf to both boards. A device with an unrecognized ID stops at startup. Rebuilding with a new key requires updating both boards.
+
+### Run a test
+
+1. Power both boards and connect either one to the PC. Close any serial terminal using that port.
+2. Open **monitor/Range Monitor.cmd**, enter the USB COM port and leave the console open. The firmware reports the board number independently of the port.
+3. Choose **Read pair**, wait for confirmation, then **Start test** on the USB board. Leave the remote in reply mode.
+4. Start at 0 dBm with the antennas separated. Try changing one transmitter's power and watch the opposite receiver. A timeout means the round trip failed. Either direction could have been lost.
+
+| Button | Action |
+| --- | --- |
+| SW1 | Toggle the other board's LED pattern |
+| SW2 | Start or stop local probes |
+| SW3 | Cycle local transmit power |
+
+A reset restores the Balanced profile. If the pair loses contact, reset both boards or follow the [monitor and recovery guide](firmware/LoRaButton/README.md). Logs and profiles stay local. Older logs without a board number use the original COM4 convention for Board 2.
+
+## Scope and licensing
+
+This is an experimental Windows desktop toolkit. The radio protocol authenticates frames with a shared key, sends data in the clear and lacks persistent replay protection. Keep it for testing. GPS field analysis and RTK transport are outside this version.
+
+The firmware includes STM32CubeWL components and a modified radio driver. See the [package terms](firmware/LoRaButton/Package_license.md), [firmware license](firmware/LoRaButton/LICENSE.txt) and component notices. No separate open-source license has been selected for the original toolkit code.
